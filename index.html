@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ramesh's Khata — Kirana Ledger</title>
+<meta name="claude:search" content="Ramesh's Khata is a working digital ledger for a kirana (neighbourhood grocery) shop's informal customer credit, or 'udhaar'. A person adds customers, logs items bought on tab, records payments, and generates a calm shareable balance statement for a customer to read, in English, Hindi or Tamil. A dashboard flags total credit outstanding and which customers are nearing a risk line. Looks like a warm, notebook-styled small-business app — think a digital version of a shopkeeper's credit notebook, or a mini bookkeeping tool for one shop.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@500;700&family=Nunito+Sans:wght@400;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#211C16;
+    --cream:#FBF5EA;
+    --beige:#F0E3CC;
+    --terracotta:#D9622B;
+    --terracotta-text:#B8451A;
+    --teal:#1F7A6C;
+    --soft-dark:#4A4038;
+    --soft-light:#E8DCC8;
+    --tint-terracotta:#F3D9C8;
+    --tint-teal:#D9ECE7;
+    --hair:rgba(33,28,22,0.12);
+    --danger:#B8451A;
+    --shadow-xs:0 1px 2px rgba(33,28,22,0.06);
+    --shadow-sm:0 4px 14px rgba(33,28,22,0.08);
+    --shadow-md:0 10px 28px rgba(33,28,22,0.12);
+    --shadow-lift:0 14px 32px rgba(217,98,43,0.16);
+    --ease:cubic-bezier(.22,.9,.32,1);
+  }
+  *{ box-sizing:border-box; }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition-duration:0.001ms !important; }
+  }
+  body{
+    margin:0;
+    font-family:'Nunito Sans','Noto Sans Devanagari','Noto Sans Tamil',Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 100% -10%, rgba(217,98,43,0.07), transparent 60%),
+      radial-gradient(700px 420px at -10% 110%, rgba(31,122,108,0.06), transparent 55%),
+      var(--cream);
+    background-attachment:fixed;
+    color:var(--ink);
+    min-height:100vh;
+  }
+  h1,h2,h3{ font-family:'Domine','Noto Sans Devanagari','Noto Sans Tamil',Georgia,serif; margin:0; font-weight:700; }
+  button{ font-family:inherit; cursor:pointer; }
+  input, textarea{ font-family:inherit; }
+
+  .wrap{ max-width:1080px; margin:0 auto; padding:36px 24px 80px; }
+
+  /* header */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+  .shop{ display:flex; align-items:center; gap:16px; }
+  .shop-badge{ width:56px; height:56px; border-radius:16px; background:linear-gradient(145deg, var(--terracotta), var(--terracotta-text)); box-shadow:0 8px 20px rgba(217,98,43,0.3); display:flex; align-items:center; justify-content:center; font-family:'Domine',serif; color:var(--cream); font-size:26px; flex-shrink:0; }
+  .shop-name{ font-size:28px; }
+  .shop-sub{ font-size:15px; color:var(--soft-dark); margin-top:2px; }
+  .top-right{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .today{ font-size:14px; color:var(--soft-dark); background:var(--beige); padding:8px 16px; border-radius:999px; }
+
+  .lang-switch{ display:flex; gap:4px; background:var(--beige); border-radius:999px; padding:4px; }
+  .lang-btn{ border:none; background:transparent; padding:7px 13px; border-radius:999px; font-size:13px; font-weight:800; color:var(--soft-dark); transition:background .15s, color .15s, transform .15s; }
+  .lang-btn:hover{ background:rgba(33,28,22,0.06); }
+  .lang-btn.active{ background:var(--terracotta); color:#fff; box-shadow:var(--shadow-xs); }
+  .lang-btn:active{ transform:scale(.94); }
+
+  .demo-banner{ background:var(--tint-teal); border:1px solid rgba(31,122,108,0.25); color:var(--teal); font-size:14px; padding:12px 18px; border-radius:14px; margin-bottom:28px; line-height:1.5; }
+  .demo-banner b{ color:#15584d; }
+
+  /* stat strip */
+  .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:32px; }
+  .stat{ position:relative; background:var(--beige); border-radius:18px; padding:20px 22px; border:1px solid var(--hair); box-shadow:var(--shadow-xs); overflow:hidden; }
+  .stat-icon{ position:absolute; top:16px; right:16px; width:30px; height:30px; opacity:.55; }
+  .stat-num{ font-family:'Domine','Noto Sans Devanagari','Noto Sans Tamil',serif; font-size:34px; color:var(--terracotta-text); line-height:1; }
+  .stat-num.ok{ color:var(--teal); }
+  .stat-label{ font-size:14px; color:var(--soft-dark); margin-top:6px; max-width:calc(100% - 36px); }
+
+  /* section header */
+  .section-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .section-head h2{ font-size:21px; }
+  .btn{ border:none; border-radius:12px; padding:11px 18px; font-size:15px; font-weight:700; background:var(--terracotta); color:#fff; box-shadow:var(--shadow-xs); transition:transform .15s var(--ease), box-shadow .15s var(--ease), background .15s; }
+  .btn:hover{ transform:translateY(-1px); box-shadow:var(--shadow-lift); background:#E07138; }
+  .btn:active{ transform:translateY(0) scale(.97); box-shadow:var(--shadow-xs); }
+  .btn.secondary{ background:var(--beige); color:var(--ink); box-shadow:none; }
+  .btn.secondary:hover{ background:#E8D9BC; box-shadow:var(--shadow-sm); }
+  .btn.teal{ background:var(--teal); }
+  .btn.teal:hover{ background:#24907F; box-shadow:0 14px 32px rgba(31,122,108,0.2); }
+  .btn.ghost{ background:transparent; color:var(--soft-dark); border:1px solid var(--hair); box-shadow:none; }
+  .btn.ghost:hover{ background:rgba(33,28,22,0.04); transform:none; box-shadow:none; }
+  .btn.small{ padding:8px 14px; font-size:13px; }
+  .btn.full{ width:100%; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
+  .btn:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+
+  /* customer list */
+  .customer-list{ display:flex; flex-direction:column; gap:10px; margin-bottom:36px; }
+  .cust-row{ display:flex; align-items:center; gap:16px; border:1px solid var(--hair); border-radius:16px; padding:14px 18px; cursor:pointer; transition:border-color .18s var(--ease), transform .18s var(--ease), box-shadow .18s var(--ease); text-align:left; width:100%; background:var(--cream); }
+  .cust-row:hover{ border-color:var(--terracotta); transform:translateY(-2px); box-shadow:var(--shadow-md); }
+  .cust-row:active{ transform:translateY(0); }
+  .cust-row:focus-visible{ outline:2px solid var(--teal); outline-offset:2px; }
+  .cust-avatar{ width:44px; height:44px; border-radius:50%; background:linear-gradient(135deg, var(--tint-terracotta), #ECC9AE); color:var(--terracotta-text); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:16px; flex-shrink:0; }
+  .cust-info{ flex:1; min-width:0; }
+  .cust-name{ font-weight:800; font-size:16px; }
+  .cust-meta{ font-size:13px; color:var(--soft-dark); margin-top:2px; }
+  .cust-balance{ text-align:right; flex-shrink:0; }
+  .cust-balance .amt{ font-family:'Domine','Noto Sans Devanagari','Noto Sans Tamil',serif; font-size:20px; color:var(--teal); }
+  .cust-balance .amt.owing{ color:var(--terracotta-text); }
+  .cust-balance .amt.risk{ color:var(--danger); }
+  .cust-balance .tag{ font-size:11px; font-weight:800; letter-spacing:.02em; color:var(--danger); margin-top:2px; }
+  .empty-note{ font-size:14px; color:var(--soft-dark); padding:24px; text-align:center; background:var(--beige); border-radius:16px; }
+
+  /* overlay / detail panel */
+  .overlay{ position:fixed; inset:0; background:rgba(33,28,22,0.45); display:none; align-items:flex-start; justify-content:center; padding:40px 20px; overflow-y:auto; z-index:10; backdrop-filter:blur(2px); }
+  .overlay.open{ display:flex; animation:overlayIn .18s var(--ease); }
+  .overlay.open .panel{ animation:panelIn .22s var(--ease); }
+  @keyframes overlayIn{ from{ opacity:0; } to{ opacity:1; } }
+  @keyframes panelIn{ from{ opacity:0; transform:translateY(10px) scale(.98); } to{ opacity:1; transform:translateY(0) scale(1); } }
+  .panel{ background:#fff; border-radius:22px; max-width:640px; width:100%; padding:32px; box-shadow:0 24px 64px rgba(33,28,22,0.28); }
+  .panel-head{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; }
+  .panel-head h2{ font-size:26px; }
+  .close-x{ background:none; border:none; font-size:22px; color:var(--soft-dark); line-height:1; padding:4px 8px; border-radius:8px; transition:background .15s, color .15s; }
+  .close-x:hover{ background:var(--beige); color:var(--ink); }
+  .panel-sub{ font-size:14px; color:var(--soft-dark); margin-bottom:22px; }
+
+  .balance-hero{ background:var(--beige); border-radius:16px; padding:20px; display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; gap:14px; flex-wrap:wrap; }
+  .balance-hero .num{ font-family:'Domine','Noto Sans Devanagari','Noto Sans Tamil',serif; font-size:32px; color:var(--terracotta-text); }
+  .balance-hero .num.clear{ color:var(--teal); }
+  .balance-hero .lbl{ font-size:13px; color:var(--soft-dark); margin-top:4px; }
+
+  .action-row{ display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap; }
+
+  .ledger-table{ width:100%; border-collapse:collapse; margin-bottom:8px; }
+  .ledger-table th{ text-align:left; font-size:12px; color:var(--soft-dark); padding:0 8px 8px; border-bottom:1px solid var(--hair); }
+  .ledger-table td{ padding:10px 8px; font-size:14px; border-bottom:1px solid var(--hair); vertical-align:top; }
+  .ledger-table td.num{ text-align:right; font-family:'Domine','Noto Sans Devanagari','Noto Sans Tamil',serif; white-space:nowrap; }
+  .ledger-table td.num.credit{ color:var(--terracotta-text); }
+  .ledger-table td.num.payment{ color:var(--teal); }
+  .ledger-table .running{ color:var(--soft-dark); font-size:13px; }
+  .ledger-scroll{ max-height:260px; overflow-y:auto; border:1px solid var(--hair); border-radius:12px; padding:0 10px; margin-bottom:20px; }
+
+  /* forms */
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+  .form-grid.single{ grid-template-columns:1fr; }
+  label{ display:block; font-size:13px; font-weight:700; color:var(--soft-dark); margin-bottom:6px; }
+  input[type=text], input[type=number], input[type=tel], textarea{
+    width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--hair); background:var(--cream); font-size:15px; color:var(--ink); font-family:inherit; transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus-visible, textarea:focus-visible{ outline:none; border-color:var(--terracotta); box-shadow:0 0 0 3px rgba(217,98,43,0.16); }
+  textarea{ resize:vertical; min-height:70px; }
+  .inline-form{ background:var(--beige); border-radius:14px; padding:18px; margin-bottom:16px; }
+  .inline-form h3{ font-size:16px; margin-bottom:10px; }
+  .form-actions{ display:flex; gap:10px; margin-top:12px; justify-content:flex-end; }
+
+  .statement-box{ background:var(--ink); color:var(--cream); border-radius:14px; padding:20px; font-size:14px; line-height:1.7; white-space:pre-wrap; margin-top:10px; font-family:'Nunito Sans','Noto Sans Devanagari','Noto Sans Tamil',sans-serif; }
+  .copy-row{ display:flex; gap:10px; align-items:center; margin-top:10px; }
+  .copy-ok{ font-size:13px; color:var(--teal); font-weight:700; opacity:0; transition:opacity .2s; }
+  .copy-ok.show{ opacity:1; }
+
+  .hidden{ display:none !important; }
+  .toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--cream); padding:12px 22px; border-radius:999px; font-size:14px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.25); opacity:0; pointer-events:none; transition:opacity .25s, transform .25s; z-index:50; max-width:85vw; text-align:center; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
+
+  @media (max-width:560px){
+    .stats{ grid-template-columns:1fr; }
+    .form-grid{ grid-template-columns:1fr; }
+    .panel{ padding:22px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="topbar">
+    <div class="shop">
+      <div class="shop-badge">R</div>
+      <div>
+        <div class="shop-name" id="t-shop-name">Ramesh General Store</div>
+        <div class="shop-sub" id="t-tagline">Customer khata — kirana udhaar ledger</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="lang-switch" id="lang-switch">
+        <button class="lang-btn" data-lang="en">EN</button>
+        <button class="lang-btn" data-lang="hi">हिं</button>
+        <button class="lang-btn" data-lang="ta">த</button>
+      </div>
+      <div class="today" id="today-label"></div>
+    </div>
+  </div>
+
+  <div class="demo-banner">
+    <b id="t-banner-title">Working prototype, not a live shop.</b>
+    <span id="t-banner-body"> All names, phone numbers and amounts here are made up for this exercise. Everything you add is saved only in this browser (no server, no real data) — refresh and it's still there; a different device starts fresh.</span>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--terracotta-text)"><path d="M12 3v18M7 7a3 3 0 0 1 3-2h4a3 3 0 1 1 0 6H10a3 3 0 1 0 0 6h4a3 3 0 0 0 3-2" stroke-width="2" stroke-linecap="round"/></svg>
+      <div class="stat-num" id="stat-outstanding">₹0</div>
+      <div class="stat-label" id="t-stat-outstanding">Total credit outstanding</div>
+    </div>
+    <div class="stat">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--teal)"><circle cx="9" cy="8" r="3" stroke-width="2"/><path d="M3 20c0-3 2.5-5 6-5s6 2 6 5" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="9" r="2.3" stroke-width="2"/><path d="M15.5 20c.3-2.2 1.8-3.6 4-3.8" stroke-width="2" stroke-linecap="round"/></svg>
+      <div class="stat-num ok" id="stat-customers">0</div>
+      <div class="stat-label" id="t-stat-customers">Customers on the khata</div>
+    </div>
+    <div class="stat">
+      <svg class="stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--danger)"><path d="M12 4 2 20h20L12 4Z" stroke-width="2" stroke-linejoin="round"/><path d="M12 10.5v4" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none"/></svg>
+      <div class="stat-num" id="stat-risk">0</div>
+      <div class="stat-label" id="t-stat-risk">Nearing the risk line (&gt;₹2,000)</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2 id="t-customers-heading">Customers</h2>
+    <button class="btn" id="btn-add-customer">+ Add customer</button>
+  </div>
+  <div class="customer-list" id="customer-list"></div>
+</div>
+
+<!-- Customer detail overlay -->
+<div class="overlay" id="detail-overlay">
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="detail-name">—</h2>
+      <button class="close-x" id="detail-close" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-sub" id="detail-meta">—</div>
+
+    <div class="balance-hero">
+      <div>
+        <div class="num" id="detail-balance">₹0</div>
+        <div class="lbl" id="t-current-balance">Current balance owed</div>
+      </div>
+      <button class="btn teal small" id="btn-share">Share statement</button>
+    </div>
+
+    <div id="statement-wrap" class="hidden">
+      <div class="statement-box" id="statement-text"></div>
+      <div class="copy-row">
+        <button class="btn secondary small" id="btn-copy">Copy to clipboard</button>
+        <span class="copy-ok" id="copy-ok">Copied ✓</span>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn small" id="btn-show-tab">+ Add to tab</button>
+      <button class="btn teal small" id="btn-show-payment">+ Record payment</button>
+    </div>
+
+    <div class="inline-form hidden" id="form-tab">
+      <h3 id="t-add-tab-title">Add to tab</h3>
+      <div class="form-grid">
+        <div>
+          <label for="tab-item" id="t-item-label">Item / note</label>
+          <input type="text" id="tab-item" placeholder="e.g. Atta, rice, oil">
+        </div>
+        <div>
+          <label for="tab-amount" id="t-amount-label">Amount (₹)</label>
+          <input type="number" id="tab-amount" min="1" placeholder="e.g. 240">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn ghost small" data-cancel="form-tab">Cancel</button>
+        <button class="btn small" id="btn-save-tab">Add entry</button>
+      </div>
+    </div>
+
+    <div class="inline-form hidden" id="form-payment">
+      <h3 id="t-record-payment-title">Record payment</h3>
+      <div class="form-grid single">
+        <div>
+          <label for="payment-amount" id="t-payment-amount-label">Amount received (₹)</label>
+          <input type="number" id="payment-amount" min="1" placeholder="e.g. 500">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn ghost small" data-cancel="form-payment">Cancel</button>
+        <button class="btn teal small" id="btn-save-payment">Record payment</button>
+      </div>
+    </div>
+
+    <h3 style="font-size:16px; margin-bottom:10px;" id="t-ledger-heading">Ledger</h3>
+    <div class="ledger-scroll">
+      <table class="ledger-table">
+        <thead><tr>
+          <th id="t-col-date">Date</th>
+          <th id="t-col-item">Item / note</th>
+          <th style="text-align:right;" id="t-col-amount">Amount</th>
+          <th style="text-align:right;" id="t-col-balance">Balance</th>
+        </tr></thead>
+        <tbody id="ledger-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Add customer overlay -->
+<div class="overlay" id="add-overlay">
+  <div class="panel" style="max-width:460px;">
+    <div class="panel-head">
+      <h2 id="t-add-customer-title">Add customer</h2>
+      <button class="close-x" id="add-close" aria-label="Close">✕</button>
+    </div>
+    <div class="panel-sub" id="t-add-customer-sub">Made-up details only — this is a demo ledger.</div>
+    <div class="form-grid single">
+      <div>
+        <label for="new-name" id="t-name-label">Name</label>
+        <input type="text" id="new-name" placeholder="e.g. Priya Sharma">
+      </div>
+      <div>
+        <label for="new-phone" id="t-phone-label">Phone (optional, fake is fine)</label>
+        <input type="tel" id="new-phone" placeholder="e.g. 98xxxxx210">
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn ghost small" id="add-cancel">Cancel</button>
+      <button class="btn small" id="btn-save-customer">Add customer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE_KEY = "ramesh-khata-v1";
+  var LANG_KEY = "ramesh-khata-lang";
+  var RISK_LINE = 2000;
+  var state = { customers: [], transactions: [] };
+  var openCustomerId = null;
+  var lang = "en";
+
+  // ---- i18n ----
+  var STRINGS = {
+    en: {
+      shopName:"Ramesh General Store", tagline:"Customer khata — kirana udhaar ledger",
+      bannerTitle:"Working prototype, not a live shop.",
+      bannerBody:" All names, phone numbers and amounts here are made up for this exercise. Everything you add is saved only in this browser (no server, no real data) — refresh and it's still there; a different device starts fresh.",
+      statOutstanding:"Total credit outstanding", statCustomers:"Customers on the khata", statRisk:"Nearing the risk line (>₹2,000)",
+      customersHeading:"Customers", addCustomerBtn:"+ Add customer",
+      emptyNote:"No customers yet. Add your first one to start the khata.",
+      lastActivity:function(d){ return "Last activity " + d; }, noActivity:"No activity yet", riskTag:"Nearing risk line",
+      addCustomerTitle:"Add customer", addCustomerSub:"Made-up details only — this is a demo ledger.",
+      nameLabel:"Name", phoneLabel:"Phone (optional, fake is fine)", cancel:"Cancel", saveCustomer:"Add customer",
+      currentBalance:"Current balance owed", shareStatement:"Share statement",
+      addToTabBtn:"+ Add to tab", recordPaymentBtn:"+ Record payment",
+      addToTabTitle:"Add to tab", itemLabel:"Item / note", itemPlaceholder:"e.g. Atta, rice, oil",
+      amountLabel:"Amount (₹)", addEntry:"Add entry",
+      recordPaymentTitle:"Record payment", paymentAmountLabel:"Amount received (₹)", recordPayment:"Record payment",
+      ledgerHeading:"Ledger", colDate:"Date", colItem:"Item / note", colAmount:"Amount", colBalance:"Balance",
+      noEntries:"No entries yet.", copyBtn:"Copy to clipboard", copied:"Copied ✓",
+      toastEnterName:"Enter a name first", toastCustomerAdded:"Customer added",
+      toastEnterAmount:"Enter a valid amount", toastAddedTab:"Added to tab", toastPaymentRecorded:"Payment recorded",
+      toastCopyFail:"Couldn't copy — select and copy the text manually",
+      paymentReceived:"Payment received", phoneOnFile:function(p){ return "Phone: " + p; }, noPhone:"No phone on file",
+      signOff:"— Ramesh General Store",
+      namaste:function(n){ return "Namaste " + n + " ji,"; },
+      balanceLineOwing:function(amt,d){ return "Yahan aapka current balance hai: " + amt + " (as of " + d + ")."; },
+      noRush:"Koi jaldi nahi hai — jab bhi convenient ho, bas yaad dilaane ke liye bhej raha hoon.",
+      balanceLineClear:"Aapka khata saaf hai — koi balance baaki nahi hai. Dhanyavaad!",
+      recentEntries:"Recent entries:",
+      items:{ atta:"Atta (5kg)", rice:"Rice", oil:"Cooking oil", milk:"Milk packets", soap:"Soap & detergent", biscuits:"Biscuits", tea:"Tea leaves", sugar:"Sugar", veg:"Onions & potatoes", eggs:"Eggs" },
+      dateLocale:"en-IN"
+    },
+    hi: {
+      shopName:"रमेश जनरल स्टोर", tagline:"ग्राहक खाता — किराना उधार बही",
+      bannerTitle:"कार्यशील प्रोटोटाइप, असली दुकान नहीं।",
+      bannerBody:" यहां सभी नाम, फ़ोन नंबर और राशियां इस अभ्यास के लिए बनाई गई हैं। आप जो भी जोड़ेंगे वह केवल इसी ब्राउज़र में सेव होता है (कोई सर्वर नहीं, कोई असली डेटा नहीं) — रीफ्रेश करने पर भी रहेगा; दूसरे डिवाइस पर नया शुरू होगा।",
+      statOutstanding:"कुल बकाया उधार", statCustomers:"खाते में ग्राहक", statRisk:"जोखिम सीमा के करीब (>₹2,000)",
+      customersHeading:"ग्राहक", addCustomerBtn:"+ ग्राहक जोड़ें",
+      emptyNote:"अभी कोई ग्राहक नहीं है। खाता शुरू करने के लिए पहला ग्राहक जोड़ें।",
+      lastActivity:function(d){ return "पिछली गतिविधि: " + d; }, noActivity:"अभी तक कोई गतिविधि नहीं", riskTag:"जोखिम सीमा के करीब",
+      addCustomerTitle:"ग्राहक जोड़ें", addCustomerSub:"केवल बनाई गई जानकारी — यह एक डेमो बही है।",
+      nameLabel:"नाम", phoneLabel:"फ़ोन (वैकल्पिक, नकली भी ठीक है)", cancel:"रद्द करें", saveCustomer:"ग्राहक जोड़ें",
+      currentBalance:"मौजूदा बकाया राशि", shareStatement:"विवरण साझा करें",
+      addToTabBtn:"+ खाते में जोड़ें", recordPaymentBtn:"+ भुगतान दर्ज करें",
+      addToTabTitle:"खाते में जोड़ें", itemLabel:"सामान / नोट", itemPlaceholder:"जैसे आटा, चावल, तेल",
+      amountLabel:"राशि (₹)", addEntry:"एंट्री जोड़ें",
+      recordPaymentTitle:"भुगतान दर्ज करें", paymentAmountLabel:"प्राप्त राशि (₹)", recordPayment:"भुगतान दर्ज करें",
+      ledgerHeading:"बही-खाता", colDate:"तारीख़", colItem:"सामान / नोट", colAmount:"राशि", colBalance:"बकाया",
+      noEntries:"अभी कोई एंट्री नहीं।", copyBtn:"कॉपी करें", copied:"कॉपी हो गया ✓",
+      toastEnterName:"पहले नाम दर्ज करें", toastCustomerAdded:"ग्राहक जोड़ा गया",
+      toastEnterAmount:"सही राशि दर्ज करें", toastAddedTab:"खाते में जोड़ा गया", toastPaymentRecorded:"भुगतान दर्ज हुआ",
+      toastCopyFail:"कॉपी नहीं हो सका — टेक्स्ट चुनकर खुद कॉपी करें",
+      paymentReceived:"भुगतान प्राप्त", phoneOnFile:function(p){ return "फ़ोन: " + p; }, noPhone:"फ़ोन दर्ज नहीं है",
+      signOff:"— रमेश जनरल स्टोर",
+      namaste:function(n){ return "नमस्ते " + n + " जी,"; },
+      balanceLineOwing:function(amt,d){ return "आपका मौजूदा बकाया है: " + amt + " (" + d + " तक)।"; },
+      noRush:"कोई जल्दी नहीं है — जब भी सुविधाजनक हो, बस याद दिलाने के लिए भेज रहा हूं।",
+      balanceLineClear:"आपका खाता साफ़ है — कोई बकाया नहीं है। धन्यवाद!",
+      recentEntries:"हाल की एंट्रियां:",
+      items:{ atta:"आटा (5 किलो)", rice:"चावल", oil:"खाना पकाने का तेल", milk:"दूध के पैकेट", soap:"साबुन और डिटर्जेंट", biscuits:"बिस्कुट", tea:"चाय पत्ती", sugar:"चीनी", veg:"प्याज़ और आलू", eggs:"अंडे" },
+      dateLocale:"hi-IN"
+    },
+    ta: {
+      shopName:"ரமேஷ் ஜெனரல் ஸ்டோர்", tagline:"வாடிக்கையாளர் கணக்கு — மளிகை கடன் பட்டியல்",
+      bannerTitle:"செயல்படும் முன்மாதிரி, நிஜ கடை அல்ல.",
+      bannerBody:" இங்குள்ள அனைத்து பெயர்கள், தொலைபேசி எண்கள் மற்றும் தொகைகள் இந்தப் பயிற்சிக்காக கற்பனையாக உருவாக்கப்பட்டவை. நீங்கள் சேர்க்கும் அனைத்தும் இந்த உலாவியில் மட்டுமே சேமிக்கப்படும் (சர்வர் இல்லை, நிஜ தரவு இல்லை) — புதுப்பித்தாலும் இருக்கும்; வேறு சாதனத்தில் புதிதாகத் தொடங்கும்.",
+      statOutstanding:"மொத்த நிலுவைத் தொகை", statCustomers:"கணக்கில் உள்ள வாடிக்கையாளர்கள்", statRisk:"ஆபத்து எல்லைக்கு அருகில் (>₹2,000)",
+      customersHeading:"வாடிக்கையாளர்கள்", addCustomerBtn:"+ வாடிக்கையாளரைச் சேர்",
+      emptyNote:"இன்னும் வாடிக்கையாளர்கள் இல்லை. கணக்கைத் தொடங்க முதல் வாடிக்கையாளரைச் சேருங்கள்.",
+      lastActivity:function(d){ return "கடைசி செயல்பாடு: " + d; }, noActivity:"இதுவரை செயல்பாடு இல்லை", riskTag:"ஆபத்து எல்லைக்கு அருகில்",
+      addCustomerTitle:"வாடிக்கையாளரைச் சேர்", addCustomerSub:"கற்பனை விவரங்கள் மட்டுமே — இது ஒரு டெமோ பட்டியல்.",
+      nameLabel:"பெயர்", phoneLabel:"தொலைபேசி (விருப்பத்தேர்வு, போலியும் சரி)", cancel:"ரத்துசெய்", saveCustomer:"வாடிக்கையாளரைச் சேர்",
+      currentBalance:"தற்போதைய நிலுவைத் தொகை", shareStatement:"அறிக்கையைப் பகிர்",
+      addToTabBtn:"+ கணக்கில் சேர்", recordPaymentBtn:"+ பணம் பதிவு செய்",
+      addToTabTitle:"கணக்கில் சேர்", itemLabel:"பொருள் / குறிப்பு", itemPlaceholder:"எ.கா. மாவு, அரிசி, எண்ணெய்",
+      amountLabel:"தொகை (₹)", addEntry:"பதிவைச் சேர்",
+      recordPaymentTitle:"பணம் பதிவு செய்", paymentAmountLabel:"பெறப்பட்ட தொகை (₹)", recordPayment:"பணம் பதிவு செய்",
+      ledgerHeading:"பட்டியல்", colDate:"தேதி", colItem:"பொருள் / குறிப்பு", colAmount:"தொகை", colBalance:"நிலுவை",
+      noEntries:"இன்னும் பதிவுகள் இல்லை.", copyBtn:"நகலெடு", copied:"நகலெடுக்கப்பட்டது ✓",
+      toastEnterName:"முதலில் பெயரை உள்ளிடவும்", toastCustomerAdded:"வாடிக்கையாளர் சேர்க்கப்பட்டார்",
+      toastEnterAmount:"சரியான தொகையை உள்ளிடவும்", toastAddedTab:"கணக்கில் சேர்க்கப்பட்டது", toastPaymentRecorded:"பணம் பதிவு செய்யப்பட்டது",
+      toastCopyFail:"நகலெடுக்க முடியவில்லை — உரையைத் தேர்ந்தெடுத்து நகலெடுக்கவும்",
+      paymentReceived:"பணம் பெறப்பட்டது", phoneOnFile:function(p){ return "தொலைபேசி: " + p; }, noPhone:"தொலைபேசி இல்லை",
+      signOff:"— ரமேஷ் ஜெனரல் ஸ்டோர்",
+      namaste:function(n){ return "வணக்கம் " + n + " அவர்களே,"; },
+      balanceLineOwing:function(amt,d){ return "உங்கள் தற்போதைய நிலுவை: " + amt + " (" + d + " நிலவரப்படி)."; },
+      noRush:"அவசரம் இல்லை — வசதியான நேரத்தில் பார்க்கவும், நினைவூட்ட மட்டும் அனுப்புகிறேன்.",
+      balanceLineClear:"உங்கள் கணக்கு தெளிவாக உள்ளது — நிலுவை இல்லை. நன்றி!",
+      recentEntries:"சமீபத்திய பதிவுகள்:",
+      items:{ atta:"மாவு (5 கிலோ)", rice:"அரிசி", oil:"சமையல் எண்ணெய்", milk:"பால் பாக்கெட்டுகள்", soap:"சோப்பு மற்றும் சலவை பொடி", biscuits:"பிஸ்கட்", tea:"தேயிலை", sugar:"சர்க்கரை", veg:"வெங்காயம் மற்றும் உருளைக்கிழங்கு", eggs:"முட்டைகள்" },
+      dateLocale:"ta-IN"
+    }
+  };
+
+  function t(key){ var v = STRINGS[lang][key]; return v === undefined ? STRINGS.en[key] : v; }
+  function itemName(key, fallback){
+    var dict = STRINGS[lang].items || {};
+    if(key && dict[key]) return dict[key];
+    return fallback || key || "";
+  }
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  function load(){
+    try{
+      var savedLang = localStorage.getItem(LANG_KEY);
+      if(savedLang && STRINGS[savedLang]) lang = savedLang;
+    }catch(e){ /* ignore */ }
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.transactions)){
+          state = parsed;
+          return;
+        }
+      }
+    }catch(e){ /* storage unavailable or corrupt — fall through to seed */ }
+    seed();
+    save();
+  }
+
+  function save(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ /* storage full or blocked */ }
+  }
+  function saveLang(){
+    try{ localStorage.setItem(LANG_KEY, lang); }catch(e){ /* ignore */ }
+  }
+
+  function seed(){
+    var names = ["Priya Sharma","Vikram Nair","Sunita Devi","Arjun Mehta","Fatima Khan","Deepak Rao","Lakshmi Iyer","Mohammed Irfan"];
+    var itemKeys = ["atta","rice","oil","milk","soap","biscuits","tea","sugar","veg","eggs"];
+    var now = Date.now();
+    var day = 24*60*60*1000;
+    state.customers = []; state.transactions = [];
+    names.forEach(function(name, i){
+      var cid = uid();
+      state.customers.push({ id: cid, name: name, phone: "9" + (800000000 + Math.floor(Math.random()*99999999)), createdAt: now - (40-i)*day });
+      var entries = 2 + Math.floor(Math.random()*5);
+      var lastPaid = Math.random() < 0.4;
+      for(var j=0;j<entries;j++){
+        var daysAgo = Math.floor(Math.random()*35)+1;
+        state.transactions.push({
+          id: uid(), customerId: cid, type: "credit",
+          amount: 80 + Math.floor(Math.random()*520),
+          itemKey: itemKeys[Math.floor(Math.random()*itemKeys.length)],
+          date: now - daysAgo*day
+        });
+      }
+      if(lastPaid){
+        state.transactions.push({
+          id: uid(), customerId: cid, type: "payment",
+          amount: 50 + Math.floor(Math.random()*300),
+          date: now - Math.floor(Math.random()*10)*day
+        });
+      }
+    });
+  }
+
+  function custTransactions(cid){
+    return state.transactions.filter(function(t){ return t.customerId === cid; })
+      .sort(function(a,b){ return a.date - b.date; });
+  }
+
+  function custBalance(cid){
+    return custTransactions(cid).reduce(function(sum,tx){
+      return sum + (tx.type === "credit" ? tx.amount : -tx.amount);
+    }, 0);
+  }
+
+  function lastActivity(cid){
+    var txns = custTransactions(cid);
+    if(!txns.length) return null;
+    return txns[txns.length-1].date;
+  }
+
+  function fmtMoney(n){
+    var neg = n < 0;
+    var v = Math.abs(Math.round(n));
+    return (neg ? "−" : "") + "₹" + v.toLocaleString("en-IN");
+  }
+
+  function fmtDate(ts){
+    var d = new Date(ts);
+    return d.toLocaleDateString(t("dateLocale"), { day:"numeric", month:"short" });
+  }
+
+  function fmtDateLong(ts){
+    var d = new Date(ts);
+    return d.toLocaleDateString(t("dateLocale"), { day:"numeric", month:"short", year:"numeric" });
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c];
+    });
+  }
+
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._h);
+    toast._h = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+
+  function applyStaticStrings(){
+    document.title = t("shopName") + " — " + t("tagline");
+    document.getElementById("t-shop-name").textContent = t("shopName");
+    document.getElementById("t-tagline").textContent = t("tagline");
+    document.getElementById("t-banner-title").textContent = t("bannerTitle");
+    document.getElementById("t-banner-body").textContent = t("bannerBody");
+    document.getElementById("t-stat-outstanding").textContent = t("statOutstanding");
+    document.getElementById("t-stat-customers").textContent = t("statCustomers");
+    document.getElementById("t-stat-risk").textContent = t("statRisk");
+    document.getElementById("t-customers-heading").textContent = t("customersHeading");
+    document.getElementById("btn-add-customer").textContent = t("addCustomerBtn");
+    document.getElementById("t-current-balance").textContent = t("currentBalance");
+    document.getElementById("btn-share").textContent = t("shareStatement");
+    document.getElementById("btn-show-tab").textContent = t("addToTabBtn");
+    document.getElementById("btn-show-payment").textContent = t("recordPaymentBtn");
+    document.getElementById("t-add-tab-title").textContent = t("addToTabTitle");
+    document.getElementById("t-item-label").textContent = t("itemLabel");
+    document.getElementById("tab-item").placeholder = t("itemPlaceholder");
+    document.getElementById("t-amount-label").textContent = t("amountLabel");
+    document.getElementById("btn-save-tab").textContent = t("addEntry");
+    document.getElementById("t-record-payment-title").textContent = t("recordPaymentTitle");
+    document.getElementById("t-payment-amount-label").textContent = t("paymentAmountLabel");
+    document.getElementById("btn-save-payment").textContent = t("recordPayment");
+    document.getElementById("t-ledger-heading").textContent = t("ledgerHeading");
+    document.getElementById("t-col-date").textContent = t("colDate");
+    document.getElementById("t-col-item").textContent = t("colItem");
+    document.getElementById("t-col-amount").textContent = t("colAmount");
+    document.getElementById("t-col-balance").textContent = t("colBalance");
+    document.getElementById("t-add-customer-title").textContent = t("addCustomerTitle");
+    document.getElementById("t-add-customer-sub").textContent = t("addCustomerSub");
+    document.getElementById("t-name-label").textContent = t("nameLabel");
+    document.getElementById("t-phone-label").textContent = t("phoneLabel");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cancel]"), function(b){ b.textContent = t("cancel"); });
+    document.getElementById("add-cancel").textContent = t("cancel");
+    document.getElementById("btn-save-customer").textContent = t("saveCustomer");
+    document.getElementById("btn-copy").textContent = t("copyBtn");
+    document.getElementById("copy-ok").textContent = t("copied");
+
+    Array.prototype.forEach.call(document.querySelectorAll(".lang-btn"), function(b){
+      b.classList.toggle("active", b.getAttribute("data-lang") === lang);
+    });
+  }
+
+  function renderStats(){
+    var totalOut = 0, risk = 0;
+    state.customers.forEach(function(c){
+      var bal = custBalance(c.id);
+      if(bal > 0) totalOut += bal;
+      if(bal > RISK_LINE) risk++;
+    });
+    document.getElementById("stat-outstanding").textContent = fmtMoney(totalOut);
+    document.getElementById("stat-customers").textContent = state.customers.length;
+    document.getElementById("stat-risk").textContent = risk;
+  }
+
+  function renderList(){
+    var list = document.getElementById("customer-list");
+    if(!state.customers.length){
+      list.innerHTML = '<div class="empty-note">' + escapeHtml(t("emptyNote")) + '</div>';
+      return;
+    }
+    var rows = state.customers.slice().sort(function(a,b){
+      return custBalance(b.id) - custBalance(a.id);
+    });
+    list.innerHTML = rows.map(function(c){
+      var bal = custBalance(c.id);
+      var initial = c.name.trim().charAt(0).toUpperCase();
+      var last = lastActivity(c.id);
+      var balClass = bal > RISK_LINE ? "owing risk" : (bal > 0 ? "owing" : "");
+      var riskTag = bal > RISK_LINE ? '<div class="tag">'+escapeHtml(t("riskTag"))+'</div>' : "";
+      return '<button class="cust-row" data-id="'+c.id+'">'
+        + '<div class="cust-avatar">'+escapeHtml(initial)+'</div>'
+        + '<div class="cust-info">'
+          + '<div class="cust-name">'+escapeHtml(c.name)+'</div>'
+          + '<div class="cust-meta">'+(last ? escapeHtml(t("lastActivity")(fmtDate(last))) : escapeHtml(t("noActivity")))+'</div>'
+        + '</div>'
+        + '<div class="cust-balance">'
+          + '<div class="amt '+balClass+'">'+fmtMoney(bal)+'</div>'
+          + riskTag
+        + '</div>'
+      + '</button>';
+    }).join("");
+
+    Array.prototype.forEach.call(list.querySelectorAll(".cust-row"), function(btn){
+      btn.addEventListener("click", function(){ openDetail(btn.getAttribute("data-id")); });
+    });
+  }
+
+  function txLabel(tx){
+    if(tx.type === "payment") return t("paymentReceived");
+    return itemName(tx.itemKey, tx.item);
+  }
+
+  function renderLedger(cid){
+    var txns = custTransactions(cid);
+    var running = 0;
+    var rowsHtml = txns.map(function(tx){
+      running += (tx.type === "credit" ? tx.amount : -tx.amount);
+      var sign = tx.type === "credit" ? "+" : "−";
+      return '<tr>'
+        + '<td>'+fmtDate(tx.date)+'</td>'
+        + '<td>'+escapeHtml(txLabel(tx))+'</td>'
+        + '<td class="num '+tx.type+'">'+sign+fmtMoney(tx.amount)+'</td>'
+        + '<td class="num running">'+fmtMoney(running)+'</td>'
+      + '</tr>';
+    });
+    var body = document.getElementById("ledger-body");
+    body.innerHTML = rowsHtml.length ? rowsHtml.join("") : '<tr><td colspan="4" style="text-align:center;color:var(--soft-dark);padding:18px;">'+escapeHtml(t("noEntries"))+'</td></tr>';
+  }
+
+  function openDetail(cid){
+    var c = state.customers.find(function(x){ return x.id === cid; });
+    if(!c) return;
+    openCustomerId = cid;
+    document.getElementById("detail-name").textContent = c.name;
+    document.getElementById("detail-meta").textContent = c.phone ? t("phoneOnFile")(c.phone) : t("noPhone");
+    var bal = custBalance(cid);
+    var balEl = document.getElementById("detail-balance");
+    balEl.textContent = fmtMoney(bal);
+    balEl.className = "num" + (bal <= 0 ? " clear" : "");
+    document.getElementById("statement-wrap").classList.add("hidden");
+    document.getElementById("form-tab").classList.add("hidden");
+    document.getElementById("form-payment").classList.add("hidden");
+    renderLedger(cid);
+    document.getElementById("detail-overlay").classList.add("open");
+  }
+
+  function closeDetail(){
+    document.getElementById("detail-overlay").classList.remove("open");
+    openCustomerId = null;
+  }
+
+  function buildStatement(cid){
+    var c = state.customers.find(function(x){ return x.id === cid; });
+    var bal = custBalance(cid);
+    var txns = custTransactions(cid).slice(-5);
+    var lines = [];
+    lines.push(t("namaste")(c.name));
+    lines.push("");
+    if(bal > 0){
+      lines.push(t("balanceLineOwing")(fmtMoney(bal), fmtDateLong(Date.now())));
+      lines.push(t("noRush"));
+    } else {
+      lines.push(t("balanceLineClear"));
+    }
+    if(txns.length){
+      lines.push("");
+      lines.push(t("recentEntries"));
+      txns.forEach(function(tx){
+        var sign = tx.type === "credit" ? "+" : "−";
+        lines.push("  " + fmtDate(tx.date) + " — " + txLabel(tx) + ": " + sign + fmtMoney(tx.amount));
+      });
+    }
+    lines.push("");
+    lines.push(t("signOff"));
+    return lines.join("\n");
+  }
+
+  function setLang(newLang){
+    if(!STRINGS[newLang] || newLang === lang) return;
+    lang = newLang;
+    saveLang();
+    applyStaticStrings();
+    document.getElementById("today-label").textContent = fmtDateLong(Date.now());
+    renderStats();
+    renderList();
+    if(openCustomerId) openDetail(openCustomerId);
+  }
+
+  // ---- wiring ----
+  document.addEventListener("DOMContentLoaded", function(){
+    load();
+    applyStaticStrings();
+    document.getElementById("today-label").textContent = fmtDateLong(Date.now());
+    renderStats();
+    renderList();
+
+    document.getElementById("lang-switch").addEventListener("click", function(e){
+      var btn = e.target.closest("[data-lang]");
+      if(btn) setLang(btn.getAttribute("data-lang"));
+    });
+
+    document.getElementById("detail-close").addEventListener("click", closeDetail);
+    document.getElementById("detail-overlay").addEventListener("click", function(e){
+      if(e.target === this) closeDetail();
+    });
+
+    document.getElementById("btn-add-customer").addEventListener("click", function(){
+      document.getElementById("new-name").value = "";
+      document.getElementById("new-phone").value = "";
+      document.getElementById("add-overlay").classList.add("open");
+    });
+    document.getElementById("add-close").addEventListener("click", function(){
+      document.getElementById("add-overlay").classList.remove("open");
+    });
+    document.getElementById("add-cancel").addEventListener("click", function(){
+      document.getElementById("add-overlay").classList.remove("open");
+    });
+    document.getElementById("add-overlay").addEventListener("click", function(e){
+      if(e.target === this) this.classList.remove("open");
+    });
+    document.getElementById("btn-save-customer").addEventListener("click", function(){
+      var name = document.getElementById("new-name").value.trim();
+      if(!name){ toast(t("toastEnterName")); return; }
+      var phone = document.getElementById("new-phone").value.trim();
+      state.customers.push({ id: uid(), name: name, phone: phone, createdAt: Date.now() });
+      save();
+      renderStats(); renderList();
+      document.getElementById("add-overlay").classList.remove("open");
+      toast(t("toastCustomerAdded"));
+    });
+
+    document.getElementById("btn-show-tab").addEventListener("click", function(){
+      document.getElementById("form-payment").classList.add("hidden");
+      document.getElementById("tab-item").value = "";
+      document.getElementById("tab-amount").value = "";
+      document.getElementById("form-tab").classList.remove("hidden");
+    });
+    document.getElementById("btn-show-payment").addEventListener("click", function(){
+      document.getElementById("form-tab").classList.add("hidden");
+      document.getElementById("payment-amount").value = "";
+      document.getElementById("form-payment").classList.remove("hidden");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cancel]"), function(btn){
+      btn.addEventListener("click", function(){
+        document.getElementById(btn.getAttribute("data-cancel")).classList.add("hidden");
+      });
+    });
+
+    document.getElementById("btn-save-tab").addEventListener("click", function(){
+      var itemText = document.getElementById("tab-item").value.trim();
+      var amount = Math.round(parseFloat(document.getElementById("tab-amount").value));
+      if(!amount || amount <= 0){ toast(t("toastEnterAmount")); return; }
+      state.transactions.push({ id: uid(), customerId: openCustomerId, type:"credit", amount: amount, item: itemText || null, date: Date.now() });
+      save();
+      renderStats(); renderList(); openDetail(openCustomerId);
+      document.getElementById("form-tab").classList.add("hidden");
+      toast(t("toastAddedTab"));
+    });
+
+    document.getElementById("btn-save-payment").addEventListener("click", function(){
+      var amount = Math.round(parseFloat(document.getElementById("payment-amount").value));
+      if(!amount || amount <= 0){ toast(t("toastEnterAmount")); return; }
+      state.transactions.push({ id: uid(), customerId: openCustomerId, type:"payment", amount: amount, date: Date.now() });
+      save();
+      renderStats(); renderList(); openDetail(openCustomerId);
+      document.getElementById("form-payment").classList.add("hidden");
+      toast(t("toastPaymentRecorded"));
+    });
+
+    document.getElementById("btn-share").addEventListener("click", function(){
+      var wrap = document.getElementById("statement-wrap");
+      var isHidden = wrap.classList.contains("hidden");
+      if(isHidden){
+        document.getElementById("statement-text").textContent = buildStatement(openCustomerId);
+        wrap.classList.remove("hidden");
+      } else {
+        wrap.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("btn-copy").addEventListener("click", function(){
+      var text = document.getElementById("statement-text").textContent;
+      var okEl = document.getElementById("copy-ok");
+      function flash(){ okEl.classList.add("show"); setTimeout(function(){ okEl.classList.remove("show"); }, 1600); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(flash, function(){ toast(t("toastCopyFail")); });
+      } else {
+        toast(t("toastCopyFail"));
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
